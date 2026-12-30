@@ -1,66 +1,76 @@
-import React, { useEffect, useState } from 'react';
 
-import {
-  Header,
-  Footer
-} from '../../shared-ui/src';
+import React from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
 
-import API from './services/api';
+import Header from '../../shared-ui/src/components/Header';
+import Footer from '../../shared-ui/src/components/Footer';
+
+import Services from './pages/Services';
+import SolarPanels from './pages/SolarPanels';
+import SolarBatteries from './pages/SolarBatteries';
+import SmartAirConditioning from './pages/SmartAirConditioning';
+import HotWater from './pages/HotWater';
+import LEDLighting from './pages/LEDLighting';
+import Rebates from './pages/Rebates';
+import CheckEligibility from './pages/CheckEligibility';
+import Login from './pages/Login';
+
+import LoginGuard from './routes/LoginGuard';
+import AdminLayout from './admin/AdminLayout';
+import AdminDashboard from './admin/AdminDashboard';
 
 function App() {
-  const [apiStatus, setApiStatus] = useState('Checking...');
-  const [databaseStatus, setDatabaseStatus] = useState('');
+    const location = useLocation();
 
-  useEffect(() => {
-    const checkAPI = async () => {
-      try {
-        const response = await API.get('/health');
+    const isAdminPage =
+        location.pathname === '/admin' ||
+        location.pathname.startsWith('/admin/');
 
-        setApiStatus(response.data.message);
-        setDatabaseStatus(response.data.database);
-      } catch (error) {
-        setApiStatus('Backend connection failed');
-        setDatabaseStatus('Disconnected');
-        console.error(error);
-      }
-    };
+    const isLoginPage = location.pathname === '/login';
 
-    checkAPI();
-  }, []);
+    const isAdminArea = isAdminPage || isLoginPage;
 
-  return (
-    <>
-      <Header />
+    return (
+        <>
+            {!isAdminArea && <Header />}
 
-      <main className="container py-5 text-center">
-        <h1 className="fw-bold text-success">
-          Welcome to SunNext
-        </h1>
+            <Routes>
+                {/* Public Website */}
+                <Route path="/" element={<Services />} />
+                <Route path="/services" element={<Services />} />
+                <Route path="/solar-panels" element={<SolarPanels />} />
+                <Route path="/solar-batteries" element={<SolarBatteries />} />
+                <Route path="/smart-air-conditioning" element={<SmartAirConditioning />} />
+                <Route path="/hot-water" element={<HotWater />} />
+                <Route path="/led-lighting" element={<LEDLighting />} />
+                <Route path="/rebates" element={<Rebates />} />
+                <Route path="/check-eligibility" element={<CheckEligibility />} />
 
-        <p className="lead mt-3">
-          Solar Energy Management Platform
-        </p>
+                {/* Admin Login */}
+                <Route path="/login" element={<Login />} />
 
-        <p>
-          Smart Solar Energy Solutions for Everyone.
-        </p>
+                {/* Protected Admin Dashboard */}
+                <Route element={<LoginGuard />}>
+                    <Route element={<AdminLayout />}>
+                        <Route path="/admin" element={<AdminDashboard />} />
+                    </Route>
+                </Route>
 
-        <div className="card shadow-sm p-4 mt-4">
-          <h4>System Connection Status</h4>
+                {/* 404 */}
+                <Route
+                    path="*"
+                    element={
+                        <div className="container text-center py-5">
+                            <h1>404</h1>
+                            <h4>Page Not Found</h4>
+                        </div>
+                    }
+                />
+            </Routes>
 
-          <p className="mb-2">
-            **Backend:** {apiStatus}
-          </p>
-
-          <p className="mb-0">
-            **Database:** {databaseStatus}
-          </p>
-        </div>
-      </main>
-
-      <Footer />
-    </>
-  );
+            {!isAdminArea && <Footer />}
+        </>
+    );
 }
 
 export default App;

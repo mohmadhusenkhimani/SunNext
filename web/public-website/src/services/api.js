@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 
 const API = axios.create({
@@ -8,7 +9,7 @@ const API = axios.create({
     }
 });
 
-// Request Interceptor
+// Attach JWT token to requests
 API.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem('sunnext_token');
@@ -19,17 +20,25 @@ API.interceptors.request.use(
 
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
-// Response Interceptor
+// Handle API responses and expired tokens
 API.interceptors.response.use(
-    (response) => {
-        return response;
-    },
+    (response) => response,
+
     (error) => {
+        const isLoginRequest = error.config?.url?.includes('/auth/login');
+
+        if (error.response?.status === 401 && !isLoginRequest) {
+            localStorage.removeItem('sunnext_token');
+            localStorage.removeItem('sunnext_admin');
+
+            if (window.location.pathname !== '/login') {
+                window.location.replace('/login');
+            }
+        }
+
         console.error(
             'API Error:',
             error.response?.data?.message || error.message
